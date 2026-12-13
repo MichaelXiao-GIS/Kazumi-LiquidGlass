@@ -1,5 +1,6 @@
 // ignore_for_file: library_private_types_in_public_api
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -75,6 +76,12 @@ abstract class _PlayerPlaybackController with Store {
   _OwnedPlayer? _ownedPlayer;
   Player? get mediaPlayer => _ownedPlayer?.player;
   VideoController? videoController;
+
+  final StreamController<Duration> _positions =
+      StreamController<Duration>.broadcast();
+
+  // Positions of whichever player is current.
+  Stream<Duration> get positionStream => _positions.stream;
 
   final AsyncSerialQueue _prefetchWrites = AsyncSerialQueue();
   bool _prefetchSuspendWanted = false;
@@ -303,6 +310,11 @@ abstract class _PlayerPlaybackController with Store {
       return null;
     }
     _ownedPlayer = candidate;
+    player.stream.position.listen((position) {
+      if (isCurrentPlayer(player)) {
+        _positions.add(position);
+      }
+    });
     cachePolicy.startWatching();
 
     try {
@@ -492,6 +504,16 @@ abstract class _PlayerPlaybackController with Store {
       final useCompute = SuperResolutionShader.fromStorageValue(
               GStorage.getSetting(SettingsKeys.superResolutionShader)) ==
           SuperResolutionShader.compute;
+      final efficiencyShaders = useCompute
+          ? (Platform.isAndroid
+              ? mpvAnime4KShadersLiteComputeMobile
+              : mpvAnime4KShadersLiteCompute)
+          : mpvAnime4KShadersLite;
+      final qualityShaders = useCompute
+          ? (Platform.isAndroid
+              ? mpvAnime4KShadersComputeMobile
+              : mpvAnime4KShadersCompute)
+          : mpvAnime4KShaders;
       switch (mode) {
         case SuperResolutionMode.efficiency:
           await pp.command([
@@ -500,7 +522,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              useCompute ? mpvAnime4KShadersLiteCompute : mpvAnime4KShadersLite,
+              efficiencyShaders,
             ),
           ]);
           break;
@@ -511,7 +533,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              useCompute ? mpvAnime4KShadersCompute : mpvAnime4KShaders,
+              qualityShaders,
             ),
           ]);
           break;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:canvas_danmaku/canvas_danmaku.dart' as canvas;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/pages/player/controller/player_danmaku_controller.dart';
 import 'package:kazumi/pages/player/controller/player_playback_controller.dart';
@@ -29,11 +30,18 @@ class _Playback implements PlayerPlaybackController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Danmaku implements PlayerDanmakuController {
+class _Canvas extends Fake implements canvas.DanmakuController {
+  int clears = 0;
+
   @override
-  void clearAndInvalidateScheduledDanmakus() {}
+  void Function() get clear => () => clears++;
+}
+
+class _Danmaku extends Fake implements PlayerDanmakuController {
+  final canvas = _Canvas();
+
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  _Canvas get canvasController => canvas;
 }
 
 void main() {
@@ -42,11 +50,12 @@ void main() {
       test('seek keeps playing=$playing when cancelled=$cancelled', () async {
         final playback = _Playback()..playerPlaying = playing;
         final player = playback.mediaPlayer! as _Player;
+        final danmaku = _Danmaku();
         var resumes = 0;
         final pause = Completer<void>();
         final seeking = PlayerSeekController(
           playback: playback,
-          danmaku: _Danmaku(),
+          danmaku: danmaku,
           pause: ({bool enableSync = true}) {
             playback.playerPlaying = false;
             return pause.future;
@@ -66,6 +75,7 @@ void main() {
         expect(playback.playerPlaying, playing);
         expect(resumes, playing ? 1 : 0);
         expect(player.positions, cancelled ? [] : [const Duration(minutes: 2)]);
+        expect(danmaku.canvas.clears, cancelled ? 0 : 1);
         expect(
           playback.currentPosition,
           cancelled ? const Duration(seconds: 30) : const Duration(minutes: 2),

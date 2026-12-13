@@ -2,9 +2,9 @@
 # Run in the user's Terminal: install the official SDK for all local projects.
 set -euo pipefail
 
-sdk_version=3.50.2
+sdk_version=3.50.3
 archive_name="flutter_macos_arm64_${sdk_version}-stable.zip"
-archive_sha256=b68ccf5b6632f71ab0c8c7071e9e5017880933a311c164a51c7d03719f7d9578
+archive_sha256=2a6c9fef5472d4edf8ca56ac32ba9b09220146c10e07ca219cd4b7d65cb981ae
 archive_path="$HOME/Downloads/$archive_name"
 sdk_dir="$HOME/Developer/flutter"
 timestamp="$(date +%Y%m%d-%H%M%S)"
@@ -27,14 +27,14 @@ fi
 
 if [[ -e "$sdk_dir" || -L "$sdk_dir" ]]; then
   if [[ ! -x "$sdk_dir/bin/flutter" ]] ||
-     ! "$sdk_dir/bin/flutter" --version --machine | /usr/bin/grep -Eq '"frameworkVersion": *"3\.50\.2"'; then
+     ! "$sdk_dir/bin/flutter" --version --machine | /usr/bin/grep -Eq '"frameworkVersion": *"3\.50\.3"'; then
     echo "An existing, different SDK occupies $sdk_dir. Nothing was replaced." >&2
     exit 1
   fi
 else
   if [[ ! -f "$archive_path" ]]; then
     echo "Missing official archive: $archive_path" >&2
-    echo 'Download macOS arm64 Flutter 3.50.2 from https://docs.flutter.dev/install/archive' >&2
+    echo 'Download macOS arm64 Flutter 3.50.3 from https://docs.flutter.dev/install/archive' >&2
     exit 1
   fi
   echo 'Checking the already downloaded official archive...'

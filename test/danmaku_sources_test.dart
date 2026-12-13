@@ -268,6 +268,7 @@ void main() {
       SettingsKeys.danmakuGamerSource,
       SettingsKeys.danmakuDanDanSource,
       SettingsKeys.danmakuChConvert,
+      SettingsKeys.danmakuTimeOffset,
     ]);
   });
   tearDownAll(() async {
@@ -325,6 +326,36 @@ void main() {
     transport.failBili = true;
     final result = await DanmakuApi.load(_frieren, 1, airDate: '2023-09-29');
     expect(result.entries.single.message, 'gamer-1001');
+  });
+
+  test('fast playback crosses mixed-source comments exactly once', () async {
+    final player = PlayerDanmakuController(
+      isLocalPlayback: () => false,
+      downloadController: _Downloads(),
+    );
+    final result = await player.fetchDanmaku(
+      _frieren,
+      'test',
+      1,
+      airDate: '2023-09-29',
+    );
+    player.addDanmakus([
+      DanmakuEntry.fromJson({'p': '10.5,1,255,[DanDanPlay]', 'm': 'next'}),
+      ...result.danmakus,
+    ]);
+    await GStorage.putSetting(SettingsKeys.danmakuTimeOffset, 0.25);
+
+    Iterable<String> messages(int from, int to) => player
+        .danmakusPlayedBetween(
+          Duration(milliseconds: from),
+          Duration(milliseconds: to),
+        )
+        .map((entry) => entry.message);
+
+    expect(messages(9000, 9375), isEmpty);
+    expect(messages(9375, 10750), ['A & B', 'gamer-1001']);
+    expect(messages(10750, 10750), isEmpty);
+    expect(messages(10750, 11000), ['next']);
   });
 
   test('disabled Gamer does not fetch or return Gamer comments', () async {

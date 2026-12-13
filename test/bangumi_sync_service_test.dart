@@ -84,6 +84,25 @@ void main() {
   });
 
   for (final mode in ['direct', 'mirror', 'ech']) {
+    test('only personal details carry the account token in $mode mode',
+        () async {
+      final previousMode = GStorage.getSetting(SettingsKeys.bangumiAcceleration);
+      addTearDown(() =>
+          GStorage.putSetting(SettingsKeys.bangumiAcceleration, previousMode));
+      await GStorage.putSetting(SettingsKeys.bangumiAcceleration, mode);
+      adapter.respond = (_) async => _json({'id': 123, 'name': 'Example'});
+
+      await BangumiApi.getBangumiInfoByID(123);
+      await BangumiApi.getBangumiInfoByID(123, personal: true);
+
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.first.headers.containsKey('Authorization'), isFalse);
+      final personal = adapter.requests.last;
+      expect(personal.uri.origin, 'https://next.bgm.tv');
+      expect(personal.extra['ech'], isTrue);
+      expect(personal.headers['Authorization'], 'Bearer saved-token');
+    });
+
     test('account and collection requests use official ECH in $mode mode',
         () async {
       final previousMode = GStorage.getSetting(SettingsKeys.bangumiAcceleration);
@@ -178,7 +197,8 @@ void main() {
     final saving = bangumi.saveToken('  replacement-token  ');
     await started.future;
     expect(GStorage.getSetting(SettingsKeys.bangumiAccessToken), 'saved-token');
-    await BangumiClient.instance.get('https://api.bgm.tv/v0/subjects/1');
+    await BangumiClient.instance
+        .get('https://api.bgm.tv/v0/subjects/1', requiresAuth: true);
     expect(
         adapter.requests.last.headers['Authorization'], 'Bearer saved-token');
     response.complete(_user('replacement-user'));

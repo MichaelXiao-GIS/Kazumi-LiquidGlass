@@ -220,7 +220,7 @@ class _DanmakuSourceSheetState extends State<_DanmakuSourceSheet> {
       }
       widget.onBeforeApply();
       final controller = widget.danmakuController;
-      controller.clearAndInvalidateScheduledDanmakus();
+      controller.canvasController.clear();
       controller.beginDanmakuLoad();
       final hasDanmakus = entries.isNotEmpty;
       controller.applyDanmakuLoad(

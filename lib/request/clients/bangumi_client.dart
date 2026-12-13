@@ -69,7 +69,7 @@ class BangumiClient {
           method: method,
           headers: _headers(
             officialDestination:
-                route != BangumiAcceleration.mirror &&
+                route == BangumiAcceleration.ech &&
                 uri.scheme == 'https' &&
                 ApiEndpoints.bangumiPublicApiHosts.contains(uri.host),
             signComment: route == BangumiAcceleration.mirror && mirrorComment,
@@ -88,7 +88,7 @@ class BangumiClient {
     }
   }
 
-  /// User-scoped requests always reach the official API over ECH.
+  /// Requests carrying the access token only reach the official API over ECH.
   BangumiAcceleration _route(
     Uri uri,
     String method,
@@ -120,16 +120,11 @@ class BangumiClient {
     required String path,
   }) {
     final headers = <String, dynamic>{...bangumiHTTPHeader};
-    final bangumiSyncEnable = GStorage.getSetting(
-      SettingsKeys.bangumiSyncEnable,
-    );
     final token =
         (accessToken ??
                 GStorage.getSetting<String>(SettingsKeys.bangumiAccessToken))
             .trim();
-    if (officialDestination &&
-        (requiresAuth || bangumiSyncEnable) &&
-        token.isNotEmpty) {
+    if (officialDestination && requiresAuth && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
     if (signComment) {

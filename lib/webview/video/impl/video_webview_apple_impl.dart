@@ -195,7 +195,11 @@ class VideoWebviewAppleImpl
               isVideoSourceLoaded = true;
               videoLoadingEventController.add(false);
               unloadPage();
-              notifyVideoSourceResolved(message);
+              notifySniffedSource(
+                message,
+                method: args.elementAtOrNull(1),
+                body: args.elementAtOrNull(2),
+              );
             }
           });
     }
@@ -227,6 +231,18 @@ class VideoWebviewAppleImpl
       logEventController.add('Adding VideoBridgeDebug UserScripts');
       const String blobParserScript = """
         window.flutter_inappwebview.callHandler('LogBridge', 'BlobParser script loaded: ' + window.location.href);
+        const _fetchMethods = new WeakMap();
+        const _fetch = window.fetch;
+        if (_fetch) {
+            window.fetch = function (input, init) {
+                const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+                return _fetch.apply(window, arguments).then((response) => {
+                    _fetchMethods.set(response, method);
+                    return response;
+                });
+            };
+        }
+
         const _r_text = window.Response.prototype.text;
         window.Response.prototype.text = function () {
             return new Promise((resolve, reject) => {
@@ -234,7 +250,7 @@ class VideoWebviewAppleImpl
                     resolve(text);
                     if (text.trim().startsWith("#EXTM3U")) {
                         window.flutter_inappwebview.callHandler('LogBridge', 'M3U8 source found: ' + this.url);
-                        window.flutter_inappwebview.callHandler('VideoBridgeDebug', this.url);
+                        window.flutter_inappwebview.callHandler('VideoBridgeDebug', this.url, _fetchMethods.get(this) || 'GET', text);
                     }
                 }).catch(reject);
             });
@@ -246,8 +262,10 @@ class VideoWebviewAppleImpl
                 try {
                     let content = this.responseText;
                     if (content.trim().startsWith("#EXTM3U")) {
-                        window.flutter_inappwebview.callHandler('LogBridge', 'M3U8 source found: ' + args[1]);
-                        window.flutter_inappwebview.callHandler('VideoBridgeDebug', args[1]);
+                        const url = this.responseURL || new URL(args[1], document.baseURI).href;
+                        if (!url.startsWith('https://') && !url.startsWith('http://')) return;
+                        window.flutter_inappwebview.callHandler('LogBridge', 'M3U8 source found: ' + url);
+                        window.flutter_inappwebview.callHandler('VideoBridgeDebug', url, args[0], content);
                     };
                 } catch {}
             });
@@ -257,18 +275,29 @@ class VideoWebviewAppleImpl
 
       const String videoTagParserScript = """
         window.flutter_inappwebview.callHandler('LogBridge', 'VideoTagParser script loaded: ' + window.location.href);
+        function resolveVideoSrc(element) {
+          const raw = (element.getAttribute('src') || '').trim();
+          if (!raw || raw.startsWith('#') || ['null', 'undefined', 'false', '.', '..', '/'].includes(raw.toLowerCase())) return;
+          try {
+            const url = new URL(raw, document.baseURI);
+            if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+            if (url.href.includes('googleads') || url.href.split('#')[0] === window.location.href.split('#')[0]) return;
+            return url.href;
+          } catch {}
+        }
+
         function processVideoElement(video) {
           window.flutter_inappwebview.callHandler('LogBridge', 'Scanning video element for source URL');
-          let src = video.getAttribute('src');
-          if (src && src.trim() !== '' && !src.startsWith('blob:') && !src.includes('googleads')) {
+          let src = resolveVideoSrc(video);
+          if (src) {
             window.flutter_inappwebview.callHandler('LogBridge', 'VIDEO source found: ' + src);
             window.flutter_inappwebview.callHandler('VideoBridgeDebug', src);
             return;
           }
           const sources = video.getElementsByTagName('source');
           for (let source of sources) {
-            src = source.getAttribute('src');
-            if (src && src.trim() !== '' && !src.startsWith('blob:') && !src.includes('googleads')) {
+            src = resolveVideoSrc(source);
+            if (src) {
               window.flutter_inappwebview.callHandler('LogBridge', 'VIDEO source found (source tag): ' + src);
               window.flutter_inappwebview.callHandler('VideoBridgeDebug', src);
               return;
