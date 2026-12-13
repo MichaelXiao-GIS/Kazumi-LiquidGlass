@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kazumi/modules/bangumi/bangumi_interest.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_layout.dart';
 import 'package:kazumi/modules/collect/collect_module.dart';
+import 'package:kazumi/modules/collect/collect_rating.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_library_view.dart';
 import 'package:kazumi/pages/info/rating_review_dialog.dart';
 
-BangumiItem _item(int id) => BangumiItem(
+BangumiItem _item(int id, {double average = 0}) => BangumiItem(
   id: id,
   type: 2,
   name: '番剧$id',
@@ -19,7 +21,7 @@ BangumiItem _item(int id) => BangumiItem(
   images: {},
   tags: [],
   alias: [],
-  ratingScore: 0,
+  ratingScore: average,
   votes: 0,
   votesCount: [],
   info: '',
@@ -77,6 +79,49 @@ void main() {
     });
   }
 
+  for (final layout in CollectLayout.values) {
+    testWidgets('narrow $layout shows personal and fallback ratings', (
+      tester,
+    ) async {
+      _viewport(tester, const Size(360, 800));
+      final review = BangumiInterest.mergeLocalSubmission(
+        rate: 10,
+        comment: '',
+        tags: [],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: Scaffold(
+            body: CollectLibraryView(
+              entries: [
+                for (final id in [1, 2])
+                  CollectedBangumi(
+                    _item(id, average: 8.2),
+                    DateTime.utc(2026),
+                    CollectType.watching.value,
+                  ),
+              ],
+              showRating: true,
+              ratingLabelOf: (item) => collectRatingLabel(
+                item,
+                interest: item.id == 1 ? review : null,
+              ),
+              onOpen: (_) {},
+              onChangeType: (_, _) {},
+              canEdit: (_) => false,
+              layout: layout,
+              onLayoutChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('我的评分 10\u00a0分'), findsOneWidget);
+      expect(find.textContaining('平均分 8.2\u00a0分'), findsOneWidget);
+    });
+  }
+
   testWidgets(
     'portrait library scrolls its search controls out and back into reach',
     (tester) async {
@@ -95,6 +140,7 @@ void main() {
                 ),
               ),
               showRating: false,
+              ratingLabelOf: collectRatingLabel,
               onOpen: (_) {},
               onChangeType: (_, _) {},
               canEdit: (_) => false,
