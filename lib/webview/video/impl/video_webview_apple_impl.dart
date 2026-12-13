@@ -281,7 +281,8 @@ class VideoWebviewAppleImpl
           try {
             const url = new URL(raw, document.baseURI);
             if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
-            if (url.href.includes('googleads') || url.href.split('#')[0] === window.location.href.split('#')[0]) return;
+            // In WebKit media documents the video URL is the document URL.
+            if (url.href.includes('googleads')) return;
             return url.href;
           } catch {}
         }
