@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/connected_button_group.dart';
@@ -28,7 +29,9 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
   late SuperResolutionShader _shader = widget.shader;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _buildDialog);
+
+  Widget _buildDialog(BuildContext context, BoxConstraints constraints) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final buttonStyle = StateActionButton.styleOf(context);
@@ -37,6 +40,17 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
     final sideBySide = compact &&
         size.width >= LayoutBreakpoint.compact['width']! &&
         SuperResolutionShader.selectable;
+
+    // Measure outside AlertDialog, which queries its content's intrinsic size.
+    const inset = EdgeInsets.all(24);
+    const padding = EdgeInsets.fromLTRB(24, 20, 24, 24);
+    const gap = 24.0;
+    final maxWidth = sideBySide ? 560.0 : 440.0;
+    final available = constraints.maxWidth -
+        MediaQuery.viewInsetsOf(context).horizontal -
+        inset.horizontal;
+    final contentWidth = math.min(maxWidth, available) - padding.horizontal;
+    final modeWidth = sideBySide ? (contentWidth - gap) / 2 : contentWidth;
 
     final modeGroup = Column(
       mainAxisSize: MainAxisSize.min,
@@ -50,12 +64,8 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
           ],
         ),
         const SizedBox(height: 8),
-        ConnectedButtonGroup<SuperResolutionMode>(
-          color: colors.surfaceContainerHighest,
-          segments: [
-            for (final mode in SuperResolutionMode.values)
-              ButtonSegment(value: mode, label: Text(mode.label)),
-          ],
+        _ModeButtons(
+          width: modeWidth,
           selected: _mode,
           onSelected: (mode) => setState(() => _mode = mode),
         ),
@@ -95,9 +105,8 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
     );
 
     return AlertDialog(
-      constraints:
-          BoxConstraints(minWidth: 280, maxWidth: sideBySide ? 560 : 440),
-      insetPadding: const EdgeInsets.all(24),
+      constraints: BoxConstraints(minWidth: 280, maxWidth: maxWidth),
+      insetPadding: inset,
       backgroundColor: colors.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
@@ -128,13 +137,13 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
         color: colors.onSurface,
         fontWeight: FontWeight.w600,
       ),
-      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      contentPadding: padding,
       content: SizedBox(
-        width: sideBySide ? 512 : 392,
+        width: maxWidth - padding.horizontal,
         child: sideBySide
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 24,
+                spacing: gap,
                 children: [
                   Expanded(child: modeGroup),
                   Expanded(child: shaderGroup),
@@ -166,6 +175,52 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
               .pop<SuperResolutionSelection>((_mode, _shader)),
           child: const Text('应用'),
         ),
+      ],
+    );
+  }
+}
+
+class _ModeButtons extends StatelessWidget {
+  const _ModeButtons({
+    required this.width,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final double width;
+  final SuperResolutionMode selected;
+  final ValueChanged<SuperResolutionMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelLarge;
+    const modes = SuperResolutionMode.values;
+    final labelWidth = modes.map((mode) {
+      return TextPainter.computeWidth(
+        text: TextSpan(text: mode.label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      );
+    }).reduce(math.max);
+    // ConnectedButtonGroup uses 8 px insets and 2 px gaps between segments.
+    final capacity = (width + 2) ~/ (labelWidth + 18);
+    final columns =
+        capacity >= modes.length ? modes.length : capacity.clamp(1, 2);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        for (var i = 0; i < modes.length; i += columns)
+          ConnectedButtonGroup<SuperResolutionMode>(
+            color: theme.colorScheme.surfaceContainerHighest,
+            segments: [
+              for (final mode in modes.skip(i).take(columns))
+                ButtonSegment(value: mode, label: Text(mode.label)),
+            ],
+            selected: selected,
+            onSelected: onSelected,
+          ),
       ],
     );
   }
