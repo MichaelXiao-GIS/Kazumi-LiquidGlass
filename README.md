@@ -15,13 +15,13 @@
 
 </div>
 
-**本项目是基于 [Predidit/Kazumi](https://github.com/Predidit/Kazumi) 修改的非官方 iOS 适配版本，由本仓库独立维护。** 初始基线为 2.4.2，当前源码已整合上游 2.5.0。保留 Kazumi 的 Flutter 架构、自定义规则、番剧目录、追番与播放能力，重点改进 iOS 界面、折叠屏布局和播放交互。
+**本项目是基于 [Predidit/Kazumi](https://github.com/Predidit/Kazumi) 修改的非官方 iOS 适配版本，由本仓库独立维护。** 初始基线为 2.4.2，当前源码已整合上游 2.5.1。保留 Kazumi 的 Flutter 架构、自定义规则、番剧目录、追番与播放能力，重点改进 iOS 界面、折叠屏布局和播放交互。
 
-当前版本为 **2.5.0（20500）/ 测试版 0028**，使用 iOS 27.2 SDK 构建。主导航使用 UIKit 的系统标签栏。iPhone Duo 由系统按当前屏幕和方向摆放标签，按住并滑动可预览图标和标题。四个标签沿用原来的页面，搜索可独立打开。Gamer 和 BiliBili 弹幕可独立使用，弹弹play 需要构建时配置开发者授权。
+当前版本为 **2.5.1（20501）/ 测试版 0029**，使用 iOS 27.3 SDK 构建。主导航使用 UIKit 的系统标签栏。iPhone Duo 由系统按当前屏幕和方向摆放标签，按住并滑动可预览图标和标题。四个标签沿用原来的页面，搜索可独立打开。Gamer 和 BiliBili 弹幕可独立使用，弹弹play 需要构建时配置开发者授权。
 
 追番页优先显示「我的评分」，未评分时显示番剧平均分。弹幕按实际播放进度出现，减少倍速播放时的遗漏和重复。播放器新增 Brotli 和 Zstd 压缩流支持，并改进了站内代理链接和 M3U8 播放列表的解析。
 
-在 iPhone 和 iPad 播放器中，打开「更多」里的「超分辨率」即可选择 Anime4K 档位。「应用」会将新档位用于当前播放并保存偏好，「取消」会保留原设置。
+在 iPhone 和 iPad 播放器中，打开「更多」里的「超分辨率」即可选择 Anime4K 档位。新增的「仅锐化」会在原分辨率下增强细节。「应用」会将新档位用于当前播放并保存偏好，「取消」会保留原设置。
 
 部分播放源会分多次返回同一部 MP4。播放器会续取后续片段，整集下载完成后才会出现在已完成列表；暂停后可继续下载，排队或下载中的剧集也支持立即恢复。调整 iPad 窗口大小时，海报会等尺寸稳定后再更换解码尺寸，减少闪烁。
 
@@ -74,13 +74,13 @@ Bangumi 账号校验和收藏同步使用官方接口。在 iOS 播放器的「�
 
 ## 下载与安装
 
-当前测试版：**Kazumi Liquid Glass测试版0028** · [版本列表、下载与更新说明](https://github.com/MichaelXiao-GIS/Kazumi-LiquidGlass/releases)
+当前测试版：**Kazumi Liquid Glass测试版0029** · [版本列表、下载与更新说明](https://github.com/MichaelXiao-GIS/Kazumi-LiquidGlass/releases)
 
 1. 下载 Release 附件中的 `Kazumi_iOS27_unsigned.ipa`。
 2. 使用自己的 Apple 开发者签名或侧载工具重新签名后安装。**IPA 未签名，不能直接点击安装。**
 3. 覆盖安装时保持原有签名身份与 Bundle ID；升级前建议备份规则与追番数据。
 
-构建使用 **iOS 27.2 SDK**，最低运行版本为 **iOS 15**。原生 Liquid Glass 与 Duo 场景适配需要相应系统支持，较旧系统使用回退界面。各版本的构建信息和 SHA-256 校验值随 Release 提供。
+构建使用 **iOS 27.3 SDK**，最低运行版本为 **iOS 15**。原生 Liquid Glass 与 Duo 场景适配需要相应系统支持，较旧系统使用回退界面。各版本的构建信息和 SHA-256 校验值随 Release 提供。
 
 本仓库目前发布 iOS 预发布测试包。其他平台的官方版本请访问 [上游 Kazumi Releases](https://github.com/Predidit/Kazumi/releases)。
 
