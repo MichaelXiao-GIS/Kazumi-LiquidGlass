@@ -2,7 +2,7 @@
 # Run in the user's Terminal: install the official SDK for all local projects.
 set -euo pipefail
 
-sdk_version=3.50.3
+sdk_version=3.50.4
 archive_name="flutter_macos_arm64_${sdk_version}-stable.zip"
 archive_sha256=2a6c9fef5472d4edf8ca56ac32ba9b09220146c10e07ca219cd4b7d65cb981ae
 archive_path="$HOME/Downloads/$archive_name"
@@ -34,7 +34,7 @@ if [[ -e "$sdk_dir" || -L "$sdk_dir" ]]; then
 else
   if [[ ! -f "$archive_path" ]]; then
     echo "Missing official archive: $archive_path" >&2
-    echo 'Download macOS arm64 Flutter 3.50.3 from https://docs.flutter.dev/install/archive' >&2
+    echo 'Download macOS arm64 Flutter 3.50.4 from https://docs.flutter.dev/install/archive' >&2
     exit 1
   fi
   echo 'Checking the already downloaded official archive...'

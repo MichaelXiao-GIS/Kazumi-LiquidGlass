@@ -1,13 +1,13 @@
-import 'package:kazumi/pages/menu/navigation_scroll_to_top.dart';
 import 'dart:ui';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/widget/bangumi_mirror_error_widget.dart';
 import 'package:kazumi/bean/widget/ios_scene_environment.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
+import 'package:kazumi/pages/menu/navigation_scroll_to_top.dart';
 import 'package:kazumi/pages/popular/popular_controller.dart';
 import 'package:kazumi/bean/card/bangumi_card.dart';
 import 'package:kazumi/utils/constants.dart';
@@ -16,6 +16,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/platform/desktop_window_config.dart';
 import 'package:kazumi/bean/appbar/drag_to_move_bar.dart' as dtb;
+import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/utils/adaptive_layout.dart';
 
@@ -108,7 +109,10 @@ class _PopularPageState extends State<PopularPage> {
                     ? Duration.zero
                     : const Duration(milliseconds: 300),
                 child: popularController.isLoadingMore
-                    ? const LinearProgressIndicator(minHeight: 4)
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: LinearProgressIndicator(minHeight: 4),
+                      )
                     : const SizedBox(height: 4),
               ),
             ),
@@ -207,27 +211,27 @@ class _PopularPageState extends State<PopularPage> {
   }
 
   Widget buildSliverAppBar() {
+    const toolbarHeight = 72.0;
+    const expandedHeight = 120.0;
     final theme = Theme.of(context);
-    final headerHeight = math.max(
-      120.0,
-      MediaQuery.textScalerOf(context).scale(34) * 1.3 + 32,
-    );
+    final size = MediaQuery.sizeOf(context);
+    final collapsible =
+        size.width < LayoutBreakpoint.compact['width']! &&
+        size.height > size.width;
+    final titleScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.34);
     return SliverAppBar(
       pinned: true,
-      stretch: true,
-      expandedHeight: headerHeight,
+      stretch: collapsible,
+      toolbarHeight: toolbarHeight,
+      expandedHeight: collapsible ? expandedHeight : null,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
       titleSpacing: 0,
       centerTitle: false,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarBrightness: theme.brightness,
-        statusBarIconBrightness: theme.brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+      systemOverlayStyle: SysAppBar.overlayStyleOf(context),
       backgroundColor: theme.colorScheme.surface,
       actions: buildActions(),
       title: null,
@@ -235,39 +239,33 @@ class _PopularPageState extends State<PopularPage> {
         fit: StackFit.expand,
         children: [
           SafeArea(
+            bottom: false,
             child: dtb.DragToMoveArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final maxExtent = headerHeight;
                   final t =
-                      (1 -
-                      ((constraints.maxHeight - kToolbarHeight) /
-                              (maxExtent - kToolbarHeight))
-                          .clamp(0.0, 1.0));
-                  // 字重收缩后为 w500，展开时为 w700
-                  final fontWeight = t < 0.5
-                      ? FontWeight.w700
-                      : FontWeight.w500;
+                      ((constraints.maxHeight - toolbarHeight) /
+                              (expandedHeight - toolbarHeight))
+                          .clamp(0.0, 1.0);
                   final fontSize = lerpDouble(
+                    24,
                     theme.platform == TargetPlatform.iOS ? 34 : 28,
-                    20,
                     t,
                   )!;
                   return Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(
+                      padding: EdgeInsets.only(
                         left: 16,
                         top: 8,
                         bottom: 8,
-                        right: 60,
+                        right:
+                            isDesktop() && !DesktopWindowConfig.showWindowButton
+                            ? 152
+                            : 104,
                       ),
                       child: SizedBox(
-                        height: math.max(
-                          44,
-                          MediaQuery.textScalerOf(context).scale(fontSize) *
-                              1.3,
-                        ),
+                        height: math.max(48, titleScaler.scale(fontSize) * 1.3),
                         child: Observer(
                           builder: (_) {
                             final bool isTrend =
@@ -289,7 +287,7 @@ class _PopularPageState extends State<PopularPage> {
                                   ),
                               ],
                               builder: (context, toggle) => InkWell(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(20),
                                 onTap: toggle,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -299,9 +297,10 @@ class _PopularPageState extends State<PopularPage> {
                                         isTrend
                                             ? '热门番组'
                                             : popularController.currentTag,
+                                        textScaler: titleScaler,
                                         style: theme.textTheme.headlineMedium!
                                             .copyWith(
-                                              fontWeight: fontWeight,
+                                              fontWeight: FontWeight.w700,
                                               fontSize: fontSize,
                                             ),
                                         maxLines: 1,
@@ -310,7 +309,7 @@ class _PopularPageState extends State<PopularPage> {
                                     ),
                                     const SizedBox(width: 4),
                                     Icon(
-                                      Icons.keyboard_arrow_down,
+                                      Icons.expand_more_rounded,
                                       size: fontSize,
                                       color: theme.iconTheme.color,
                                     ),
@@ -350,18 +349,13 @@ class _PopularPageState extends State<PopularPage> {
           onPressed: () => windowManager.close(),
           icon: const Icon(Icons.close),
         ),
+      if (isDesktop()) const SizedBox(width: 8),
     ];
   }
 
   Future<void> _selectTag(String selected) async {
     if (!mounted || selected == popularController.currentTag) return;
-    scrollController.animateTo(
-      0,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
+    _scrollToTop();
     popularController.setCurrentTag(selected);
     if (selected.isEmpty) {
       popularController.clearBangumiList();

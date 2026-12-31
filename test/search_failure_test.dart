@@ -37,6 +37,27 @@ class _History implements ISearchHistoryRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _PublicCollect extends _Collect {
+  @override
+  bool getPrivateMode() => false;
+}
+
+class _HistorySearch extends SearchPageController {
+  _HistorySearch() : super(_PublicCollect(), SearchHistoryRepository());
+
+  final sorts = <String>[];
+
+  @override
+  Future<BangumiSearchPage> fetchSearchPage(
+    SearchFilterState filters,
+    int offset,
+  ) async {
+    sorts.add(filters.sort);
+    if (sorts.length == 2) throw denied;
+    return empty;
+  }
+}
+
 class _Search extends SearchPageController {
   _Search() : super(_Collect(), _History());
   final requests = <Completer<BangumiSearchPage>>[];
@@ -92,6 +113,20 @@ void main() {
     await Hive.close();
     PathProviderPlatform.instance = originalPaths;
     await directory.delete(recursive: true);
+  });
+  test('refine replaces history and retry keeps the refined query', () async {
+    final search = _HistorySearch();
+    addTearDown(search.clearSearchHistory);
+    await search.searchBangumi('frieren', type: 'init');
+    const query = 'frieren sort:rank';
+    await search.searchBangumi(query, type: 'refine');
+    expect(search.isTimeOut, isTrue);
+    expect(search.searchHistories.single.keyword, query);
+    final key = search.searchHistories.single.key;
+    await search.searchBangumi(query);
+    expect(search.sorts, ['heat', 'rank', 'rank']);
+    expect(search.searchHistories.single.key, key);
+    expect(search.searchError, isEmpty);
   });
   testWidgets(
     '401 shows recoverable error, retry can return real empty result',

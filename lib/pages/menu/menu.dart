@@ -79,29 +79,13 @@ class _ScaffoldMenu extends State<ScaffoldMenu> {
           selectedIndex: _selectedIndex,
           onSelected: _selectDestination,
           onSearch: () => context.pushNamed('/search/'),
-          child: _outlet(context),
+          child: NotificationListener<NavigationNotification>(
+            // A non-poppable outlet must not override the shell's PopScope.
+            onNotification: (notification) => !notification.canHandlePop,
+            child: RouterOutlet(key: _outletKey),
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _outlet(BuildContext context, {BorderRadius? borderRadius}) {
-    Widget child = NotificationListener<NavigationNotification>(
-      // A non-poppable outlet must not override the shell's PopScope state.
-      onNotification: (notification) => !notification.canHandlePop,
-      child: RouterOutlet(key: _outletKey),
-    );
-    if (borderRadius != null) {
-      child = ClipRRect(borderRadius: borderRadius, child: child);
-    }
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).platform == TargetPlatform.iOS
-            ? Colors.transparent
-            : Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: borderRadius,
-      ),
-      child: child,
     );
   }
 }

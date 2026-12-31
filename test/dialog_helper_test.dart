@@ -271,9 +271,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(timer.isActive, isTrue);
     expect(timer.setMinutes, 62);
-    final before = timer.remainingSecondsNotifier.value;
+    final before = timer.remainingSeconds;
     await tester.pump(const Duration(seconds: 1));
-    expect(timer.remainingSecondsNotifier.value, before - 1);
+    expect(timer.remainingSeconds, before - 1);
     timer.cancel();
   });
 
