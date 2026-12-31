@@ -114,6 +114,32 @@ void main() {
     PathProviderPlatform.instance = originalPaths;
     await directory.delete(recursive: true);
   });
+  testWidgets('tapping a focused search field shows the keyboard again', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(376, 678));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: SearchPage(controller: _Search()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final input = find.byType(EditableText);
+    await tester.enterText(input, '学生会');
+    await tester.pumpAndSettle();
+    tester.testTextInput.hide();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+    await tester.tap(input);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.enterText('学生会也有洞');
+    await tester.pump();
+    expect(tester.widget<EditableText>(input).controller.text, '学生会也有洞');
+  });
+
   test('refine replaces history and retry keeps the refined query', () async {
     final search = _HistorySearch();
     addTearDown(search.clearSearchHistory);

@@ -213,7 +213,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(IosBottomScrim), findsOneWidget);
         expect(tester.getRect(find.byType(CustomScrollView)).bottom, 678);
-        await tester.tap(find.byTooltip('规则仓库地址'));
+        await tester.tap(find.byTooltip('仓库选项'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('加速方式'), findsOneWidget);
+        await tester.tap(find.text('仓库地址'));
         await tester.pumpAndSettle();
         final editor = find.descendant(
           of: find.byType(AlertDialog),

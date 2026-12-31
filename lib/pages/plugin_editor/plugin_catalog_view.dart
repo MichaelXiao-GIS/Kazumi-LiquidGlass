@@ -215,9 +215,14 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
               icon: const Icon(Icons.search_rounded),
             ),
           if (_loading && total > 0)
-            const SizedBox.square(
-              dimension: 48,
-              child: Center(child: LoadingIndicator(size: 24)),
+            const Tooltip(
+              message: '正在加载规则列表',
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: LoadingIndicator(size: 24, semanticsLabel: '正在加载规则列表'),
+                ),
+              ),
             )
           else
             KazumiMenuButton(
@@ -232,11 +237,12 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
                   onPressed: _loading ? null : _refresh,
                   label: '刷新列表',
                 ),
-                KazumiMenuItem(
-                  leadingIcon: const Icon(Icons.speed_rounded),
-                  onPressed: _selectMirrorAndRefresh,
-                  label: '加速方式：${RulesMirror.current.label}',
-                ),
+                if (_controller.ruleRepository.isEmpty)
+                  KazumiMenuItem(
+                    leadingIcon: const Icon(Icons.speed_rounded),
+                    onPressed: _selectMirrorAndRefresh,
+                    label: '加速方式：${RulesMirror.current.label}',
+                  ),
                 KazumiMenuItem(
                   leadingIcon: const Icon(Icons.link_rounded),
                   onPressed: _editRepository,
