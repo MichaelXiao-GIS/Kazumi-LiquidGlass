@@ -51,6 +51,9 @@ class DownloadTask {
 typedef ProgressCallback = void Function(
     String recordKey, int episodeNumber, DownloadEpisode episode, double speed);
 
+const _videoPlaylist = 'video.m3u8';
+const _audioPlaylist = 'audio.m3u8';
+
 final _m3u8SegmentFileNamePattern = RegExp(r'^(seg|audio)_\d+\.(ts|m4s)$');
 final _byteRangePattern =
     RegExp(r'^bytes (\d+)-(\d+)/(\d+)$', caseSensitive: false);
@@ -456,6 +459,12 @@ class DownloadManager implements IDownloadManager {
             audioM3u8Url,
             httpHeaders,
             task.cancelToken);
+        if (!audioPlaylist.isVod && audioPlaylist.segments.isNotEmpty) {
+          episode.status = DownloadStatus.failed;
+          episode.errorMessage = '不支持下载仍在直播的音频流';
+          _notifyProgress(task, episode);
+          return;
+        }
         audioSegments = audioPlaylist.segments;
       }
 
@@ -636,14 +645,14 @@ class DownloadManager implements IDownloadManager {
           mapToLocal: mapToLocal,
           segmentPrefix: 'audio',
         );
-        await File(path.join(episodeDir, 'video.m3u8'))
+        await File(path.join(episodeDir, _videoPlaylist))
             .writeAsString(localM3u8);
-        await File(path.join(episodeDir, 'audio.m3u8'))
+        await File(path.join(episodeDir, _audioPlaylist))
             .writeAsString(audioM3u8);
         localM3u8 = M3u8Parser.buildLocalMasterM3u8(
           variant,
-          videoUri: 'video.m3u8',
-          audioUri: 'audio.m3u8',
+          videoUri: _videoPlaylist,
+          audioUri: _audioPlaylist,
         );
       }
       final m3u8Path = path.join(episodeDir, 'playlist.m3u8');
@@ -1147,6 +1156,30 @@ class DownloadManager implements IDownloadManager {
     }
   }
 
+  // Generated masters declare the audio track immediately after the version.
+  // Bound synchronous work even for legacy playlists with thousands of entries.
+  bool _hasLocalPlaylists(File entry) {
+    try {
+      final input = entry.openSync();
+      try {
+        final header = latin1.decode(input.readSync(512));
+        if (header.isEmpty) return false;
+        if (!header.contains('#EXT-X-MEDIA:TYPE=AUDIO')) return true;
+      } finally {
+        input.closeSync();
+      }
+      for (final name in const [_videoPlaylist, _audioPlaylist]) {
+        final track = FileStat.statSync(path.join(entry.parent.path, name));
+        if (track.type != FileSystemEntityType.file || track.size <= 0) {
+          return false;
+        }
+      }
+      return true;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
   @override
   String? getLocalVideoPath(DownloadEpisode? episode) {
     if (episode == null) return null;
@@ -1154,6 +1187,10 @@ class DownloadManager implements IDownloadManager {
     if (episode.localM3u8Path.isEmpty) return null;
     final file = File(episode.localM3u8Path);
     if (!file.existsSync()) return null;
+    if (path.extension(file.path).toLowerCase() == '.m3u8' &&
+        !_hasLocalPlaylists(file)) {
+      return null;
+    }
     return episode.localM3u8Path;
   }
 }

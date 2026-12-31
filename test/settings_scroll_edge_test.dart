@@ -72,14 +72,20 @@ void main() {
                   ),
                   child: child!,
                 ),
-                home: SettingsDetailScaffold(
-                  title: const Text('设置'),
-                  body: switch (kind) {
-                    'sync' => SyncPageBody(children: content),
-                    'about' => AboutContent(children: content),
-                    _ => SettingsList(sections: content),
-                  },
-                ),
+                home: switch (kind) {
+                  'sync' => SyncPageScaffold(
+                    title: '同步',
+                    subtitle: '同步设置',
+                    content: Column(children: content),
+                    supporting: size.width >= 840 ? const Text('说明') : null,
+                    supportingTitle: '说明',
+                  ),
+                  'about' => SettingsDetailScaffold(
+                    title: const Text('关于'),
+                    body: AboutContent(children: content),
+                  ),
+                  _ => SettingsListPage(title: '设置', sections: content),
+                },
               ),
             ),
           );

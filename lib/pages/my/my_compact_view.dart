@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/my/watch_stats.dart';
 import 'package:kazumi/pages/my/my_space_view.dart';
+import 'package:kazumi/pages/my/weekly_watch_chart.dart';
 
 const _gap = 8.0;
 const _padding = EdgeInsets.fromLTRB(16, 0, 16, 16);
 const _sectionGap = 24.0;
-const _maxBarWidth = 64.0;
 
 class MyCompactView extends StatelessWidget {
   const MyCompactView({
@@ -88,151 +88,30 @@ class MyCompactView extends StatelessWidget {
       ],
     );
     return LayoutBuilder(builder: (context, constraints) {
-      final viewport = constraints.maxHeight - _padding.vertical;
-      final barWidth = math.min(_maxBarWidth,
-          (constraints.maxWidth - _padding.horizontal - _gap * 6) / 7);
+      final padding = _padding.copyWith(
+        bottom: _padding.bottom + MediaQuery.paddingOf(context).bottom,
+      );
+      final viewport = constraints.maxHeight - padding.vertical;
+      final barWidth = math.min(
+        WeeklyWatchChart.maxBarWidth,
+        (constraints.maxWidth - padding.horizontal - WeeklyWatchChart.gap * 6) / 7,
+      );
       // The total, the bars at a 1:4 ratio and the day labels.
       final chartHeight = 88 + 12 + barWidth * 4 + 8 + 20 * textScale;
       final tilesHeight = (viewport - chartHeight - _sectionGap)
           .clamp(minTilesHeight, minTilesHeight + 48);
       return SingleChildScrollView(
         key: const PageStorageKey('my-compact'),
-        padding: _padding,
+        padding: padding,
         child: Column(
           spacing: _sectionGap,
           children: [
-            SizedBox(height: chartHeight, child: _WeekChart(week: stats.week)),
+            SizedBox(height: chartHeight, child: WeeklyWatchChart(week: stats.week)),
             SizedBox(height: tilesHeight, child: tiles),
           ],
         ),
       );
     });
-  }
-}
-
-class _WeekChart extends StatelessWidget {
-  const _WeekChart({required this.week});
-
-  final List<WatchedDay> week;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final total = week.fold(0, (sum, day) => sum + day.episodes);
-    final most = week.fold(1, (most, day) => math.max(most, day.episodes));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          spacing: 8,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '$total',
-                  textScaler: TextScaler.noScaling,
-                  style: text.displayLarge?.copyWith(
-                    color: colors.onSurface,
-                    fontSize: 88,
-                    height: 1,
-                    letterSpacing: -3,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-            Text(
-              '集',
-              style: text.titleLarge?.copyWith(color: colors.onSurface),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: _gap,
-            children: [
-              for (final day in week)
-                Expanded(
-                  child: _buildDay(context, day, most, day == week.last),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDay(BuildContext context, WatchedDay day, int most, bool today) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final label = today ? '今天' : '周${'一二三四五六日'[day.date.weekday - 1]}';
-    return Semantics(
-      label: '$label ${day.episodes} 集',
-      excludeSemantics: true,
-      child: Column(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: LayoutBuilder(builder: (context, constraints) {
-              final width = math.min(constraints.maxWidth, _maxBarWidth);
-              final height = constraints.maxHeight * day.episodes / most;
-              return Container(
-                width: width,
-                alignment: Alignment.bottomCenter,
-                decoration: ShapeDecoration(
-                  color: colors.surfaceContainerHigh,
-                  shape: const StadiumBorder(),
-                ),
-                child: day.episodes == 0
-                    ? null
-                    : Container(
-                        height: math.max(width, height),
-                        alignment: Alignment.topCenter,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: ShapeDecoration(
-                          color: today
-                              ? colors.tertiary
-                              : colors.tertiaryContainer,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: SizedBox(
-                          height: width,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${day.episodes}',
-                              style: text.titleMedium?.copyWith(
-                                color: today
-                                    ? colors.onTertiary
-                                    : colors.onTertiaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-              );
-            }),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: text.labelLarge?.copyWith(
-                color: today ? colors.onSurface : colors.onSurfaceVariant,
-                fontWeight: today ? FontWeight.w700 : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

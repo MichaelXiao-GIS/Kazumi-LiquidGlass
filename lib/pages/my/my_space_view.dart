@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/expressive_motion.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/my/watch_stats.dart';
+import 'package:kazumi/pages/my/weekly_watch_chart.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
 enum MyDestination {
@@ -69,7 +70,12 @@ class _WideSpaceLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _AdaptivePair(
-          first: const _SpaceHeading(),
+          first: Theme.of(context).platform == TargetPlatform.iOS
+              ? SizedBox(
+                  height: 168 + MediaQuery.textScalerOf(context).scale(20),
+                  child: WeeklyWatchChart(week: stats.week, inlineTitle: true),
+                )
+              : const _SpaceHeading(),
           second: _WatchStatsPanel(
             bangumiCount: stats.watchedBangumiCount,
             episodeCount: stats.watchedEpisodeCount,

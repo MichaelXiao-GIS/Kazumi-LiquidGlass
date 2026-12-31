@@ -73,8 +73,11 @@ class _MyPageState extends State<MyPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Follows the navigation shell, so both switch in the same frame.
-    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    // On iPad the full dashboard also fits a portrait window.
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width > size.height ||
+        (Theme.of(context).platform == TargetPlatform.iOS &&
+            size.width - MediaQuery.paddingOf(context).horizontal >= 840);
     return Scaffold(
       appBar: SysAppBar(
         toolbarHeight: wide ? 72 : 64,
