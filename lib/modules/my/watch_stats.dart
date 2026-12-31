@@ -50,16 +50,22 @@ final class WatchStats {
       watchedBangumiIds.add(bangumiId);
       for (final MapEntry(key: episode, value: progress)
           in history.progresses.entries) {
+        // Legacy entries only timestamped the last episode. Do not count the
+        // rest of a season as watched on the day that episode was resumed.
+        final playedAt = episode == history.lastWatchEpisode
+            ? progress.effectiveUpdatedAtMs(history.lastWatchTime)
+            : progress.updatedAtMs;
         lastPlayed.update(
           (bangumiId, episode),
-          (value) => math.max(value, progress.updatedAtMs),
-          ifAbsent: () => progress.updatedAtMs,
+          (value) => math.max(value, playedAt),
+          ifAbsent: () => playedAt,
         );
       }
     }
 
     final episodesByDay = <DateTime, int>{};
     for (final updatedAtMs in lastPlayed.values) {
+      if (updatedAtMs <= 0) continue;
       final time = DateTime.fromMillisecondsSinceEpoch(updatedAtMs);
       final date = DateTime(time.year, time.month, time.day);
       episodesByDay[date] = (episodesByDay[date] ?? 0) + 1;

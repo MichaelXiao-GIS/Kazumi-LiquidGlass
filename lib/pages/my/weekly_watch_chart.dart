@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/modules/my/watch_stats.dart';
 
 class WeeklyWatchChart extends StatelessWidget {
-  const WeeklyWatchChart({super.key, required this.week, this.inlineTitle = false});
+  const WeeklyWatchChart({
+    super.key,
+    required this.week,
+    this.inlineTitle = false,
+  });
 
   static const maxBarWidth = 64.0;
   static const gap = 8.0;
@@ -85,46 +89,48 @@ class WeeklyWatchChart extends StatelessWidget {
         spacing: 8,
         children: [
           Expanded(
-            child: LayoutBuilder(builder: (context, constraints) {
-              final width = math.min(constraints.maxWidth, maxBarWidth);
-              final height = constraints.maxHeight * day.episodes / most;
-              return Container(
-                width: width,
-                alignment: Alignment.bottomCenter,
-                decoration: ShapeDecoration(
-                  color: colors.surfaceContainerHigh,
-                  shape: const StadiumBorder(),
-                ),
-                child: day.episodes == 0
-                    ? null
-                    : Container(
-                        height: math.max(width, height),
-                        alignment: Alignment.topCenter,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: ShapeDecoration(
-                          color: today
-                              ? colors.tertiary
-                              : colors.tertiaryContainer,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: SizedBox(
-                          height: width,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${day.episodes}',
-                              style: text.titleMedium?.copyWith(
-                                color: today
-                                    ? colors.onTertiary
-                                    : colors.onTertiaryContainer,
-                                fontWeight: FontWeight.w700,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = math.min(constraints.maxWidth, maxBarWidth);
+                final height = constraints.maxHeight * day.episodes / most;
+                return Container(
+                  width: width,
+                  alignment: Alignment.bottomCenter,
+                  decoration: ShapeDecoration(
+                    color: colors.surfaceContainerHigh,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: day.episodes == 0
+                      ? null
+                      : Container(
+                          height: math.max(width, height),
+                          alignment: Alignment.topCenter,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          decoration: ShapeDecoration(
+                            color: today
+                                ? colors.tertiary
+                                : colors.tertiaryContainer,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: SizedBox(
+                            height: width,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${day.episodes}',
+                                style: text.titleMedium?.copyWith(
+                                  color: today
+                                      ? colors.onTertiary
+                                      : colors.onTertiaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-              );
-            }),
+                );
+              },
+            ),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
